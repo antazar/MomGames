@@ -4,14 +4,26 @@
 // Ход: все гайки одного цвета сверху переезжают на другой болт, если он пуст
 // или сверху у него тот же цвет, — сколько поместится.
 
-const CAP = 4; // гаек на одном болте
+// Сколько гаек помещается на болт (от 3 до 9). Задаётся перед игрой через setCap().
+let CAP = 4;
+const CAPS = [3, 4, 5, 6, 7, 8, 9];
+function setCap(n) { CAP = n; }
 
+// Число цветов зависит от высоты болта: чем выше болт, тем меньше цветов,
+// чтобы уровень оставался удобного размера. «Трудная» всегда самая трудная.
 const LEVELS = {
-  easy:   { label: "Лёгкая",  colors: 4, empty: 2 },
-  medium: { label: "Средняя", colors: 6, empty: 2 },
-  hard:   { label: "Трудная", colors: 9, empty: 2 },
+  easy:   { label: "Лёгкая",  empty: 2, colors: { 3: 4, 4: 4, 5: 4, 6: 3, 7: 3, 8: 3, 9: 3 } },
+  medium: { label: "Средняя", empty: 2, colors: { 3: 6, 4: 6, 5: 5, 6: 5, 7: 4, 8: 4, 9: 4 } },
+  hard:   { label: "Трудная", empty: 2, colors: { 3: 9, 4: 9, 5: 7, 6: 6, 7: 6, 8: 5, 9: 5 } },
 };
 const MAX_EXTRA = 2; // сколько дополнительных болтов можно добавить в одном уровне
+
+// Длина одноцветной группы, начиная с k-й гайки вверх.
+function runFrom(bolt, k) {
+  let n = 0;
+  while (k + n < bolt.length && bolt[k + n] === bolt[k]) n++;
+  return n;
+}
 
 function topRun(bolt) {
   if (!bolt.length) return 0;
@@ -110,15 +122,18 @@ function shuffle(arr, rng) {
 }
 
 // Новый уровень: перемешанные гайки, обязательно решаемый.
-function generateLevel(levelKey, rng = Math.random) {
-  const { colors, empty } = LEVELS[levelKey];
+function generateLevel(levelKey, cap = CAP, rng = Math.random) {
+  setCap(cap);
+  const { empty } = LEVELS[levelKey];
+  const colors = LEVELS[levelKey].colors[cap];
+  const longestRun = Math.max(3, cap - 1); // не даём слишком длинных одноцветных групп в начале
   for (let attempt = 0; attempt < 200; attempt++) {
     const nuts = shuffle(Array.from({ length: colors * CAP }, (_, i) => i % colors), rng);
     const bolts = [];
     for (let c = 0; c < colors; c++) bolts.push(nuts.slice(c * CAP, c * CAP + CAP));
     for (let e = 0; e < empty; e++) bolts.push([]);
     // Не даём готовых болтов и слишком длинных одноцветных групп в начале.
-    if (bolts.some((b) => b.length && topRun(b) >= 3)) continue;
+    if (bolts.some((b) => b.some((_, k) => runFrom(b, k) >= longestRun))) continue;
     if (bolts.some((b) => b.length === CAP && b.every((x) => x === b[0]))) continue;
     const res = solve(bolts);
     if (res.path) return bolts;
@@ -127,5 +142,5 @@ function generateLevel(levelKey, rng = Math.random) {
 }
 
 if (typeof module !== "undefined") {
-  module.exports = { CAP, LEVELS, MAX_EXTRA, topRun, movable, applyMove, isSolved, hasAnyMove, usefulMoves, solve, generateLevel, stateKey };
+  module.exports = { get CAP() { return CAP; }, CAPS, setCap, LEVELS, MAX_EXTRA, topRun, movable, applyMove, isSolved, hasAnyMove, usefulMoves, solve, generateLevel, stateKey };
 }

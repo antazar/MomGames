@@ -128,11 +128,10 @@ h2 { font-size: 20px; margin: 22px 0 10px; font-weight: 600; }
 .nut {
   position: absolute;
   pointer-events: none;
-  transition: transform 0.16s ease-out;
   filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.18));
 }
 .nut svg { display: block; overflow: visible; }
-.nut.flying { z-index: 5; transition: none; filter: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.28)); }
+.nut.flying { transition: none; filter: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.28)); }
 
 .tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
 .tool {
@@ -175,5 +174,17 @@ h2 { font-size: 20px; margin: 22px 0 10px; font-weight: 600; }
 /* Кусок стержня поверх верхней гайки (болт проходит сквозь неё). */
 .rod-front { position: absolute; pointer-events: none; }
 .rod-front svg { display: block; overflow: visible; }
-.rod-front.over { z-index: 6; }     /* над летящей гайкой */
-.rod-front.settled { z-index: 4; }  /* над севшей гайкой, но под следующей летящей */
+.rod-front.over { z-index: 101; }   /* над летящей гайкой (у неё z-index 100) */
+
+/* Выбор высоты болта: 3–9 гаек */
+.caps { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.cap {
+  padding: 12px 0;
+  border-radius: 12px;
+  background: var(--card);
+  border: 2px solid var(--line);
+  font-size: 22px;
+  font-weight: 700;
+}
+.cap.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.cap:active { transform: scale(0.95); }

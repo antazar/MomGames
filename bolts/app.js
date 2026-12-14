@@ -5,7 +5,7 @@ const $ = (id) => document.getElementById(id);
 const store = load();
 
 function load() {
-  const empty = { solved: { easy: 0, medium: 0, hard: 0 }, current: null };
+  const empty = { solved: { easy: 0, medium: 0, hard: 0 }, current: null, cap: 4 };
   try {
     return { ...empty, ...JSON.parse(localStorage.getItem(STORAGE_KEY)) };
   } catch {
@@ -41,6 +41,7 @@ function showPhoto() {
 }
 
 const colorsWord = (n) => (n >= 5 ? "цветов" : "цвета");
+const nutsWord = (n) => (n >= 5 ? "гаек" : "гайки");
 
 // ---------- Меню ----------
 
@@ -49,14 +50,27 @@ function renderMenu() {
   $("menu-stats").textContent = total ? `Собрано головоломок: ${total}` : "";
   const g = store.current;
   $("continue").hidden = !(g && !isSolved(g.bolts));
-  if (g) $("continue").textContent = `▶ Продолжить — ${LEVELS[g.level].label.toLowerCase()}`;
+  if (g) $("continue").textContent = `▶ Продолжить — ${LEVELS[g.level].label.toLowerCase()}, ${g.cap || 4} ${nutsWord(g.cap || 4)}`;
+
+  // Высота болта: сколько гаек на него помещается.
+  const caps = $("caps");
+  caps.innerHTML = "";
+  for (const c of CAPS) {
+    const b = document.createElement("button");
+    b.className = "cap" + (store.cap === c ? " active" : "");
+    b.textContent = c;
+    b.setAttribute("aria-label", `${c} ${nutsWord(c)} на болту`);
+    b.onclick = () => { store.cap = c; save(); renderMenu(); };
+    caps.append(b);
+  }
 
   const box = $("levels");
   box.innerHTML = "";
   for (const [key, lvl] of Object.entries(LEVELS)) {
     const b = document.createElement("button");
     b.className = "level";
-    b.innerHTML = `${lvl.label}<small>${lvl.colors} ${colorsWord(lvl.colors)}</small>`;
+    const n = lvl.colors[store.cap];
+    b.innerHTML = `${lvl.label}<small>${n} ${colorsWord(n)}</small>`;
     b.onclick = () => newGame(key);
     box.append(b);
   }
@@ -89,19 +103,21 @@ function restore(g, e) {
   else { g.bolts = e.bolts; g.moves = e.moves; }
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-let busy = false;         // гайки летят или идёт перемотка — нажатия не принимаем
+let busy = false;         // идёт перемотка подсказки — нажатия не принимаем
 
 let selected = null;      // номер выбранного болта
 let feedbackTimer = null;
 
 function newGame(level) {
-  const bolts = generateLevel(level);
-  store.current = { level, start: bolts, bolts, history: [], moves: 0, photo: drawFromBag("photo", PHOTOS.length) };
+  const cap = store.cap || 4;
+  const bolts = generateLevel(level, cap);
+  store.current = { level, cap, start: bolts, bolts, history: [], moves: 0, photo: drawFromBag("photo", PHOTOS.length) };
   save();
   showGame();
 }
 
 function showGame() {
+  setCap(store.current.cap || 4); // старые сохранения — болты на 4 гайки
   selected = null;
   $("menu").hidden = true;
   $("win").hidden = true;
@@ -133,12 +149,17 @@ let geo = null; // размеры и координаты всех болтов 
 function computeGeo(n) {
   const board = $("board");
   const bw = board.clientWidth, bh = board.clientHeight;
-  const rows = n <= 4 ? [n] : [Math.ceil(n / 2), Math.floor(n / 2)];
   const gap = 6, rowGap = 10;
-  const cols = rows[0];
-  const colW = Math.min(100, (bw - (cols - 1) * gap) / cols);
-  const rowPerW = 4 * 0.36 + 0.2165 + 1.35 * 0.36 + 0.3 + 0.12; // высота ряда на единицу ширины гайки
-  const W = Math.min(colW * 0.86, ((bh - (rows.length - 1) * rowGap) / rows.length - 6) / rowPerW);
+  const rowPerW = CAP * 0.36 + 0.2165 + 1.35 * 0.36 + 0.3 + 0.12; // высота ряда на единицу ширины гайки
+  // Пробуем 1, 2 и 3 ряда и берём тот вариант, где гайки получаются крупнее всего.
+  let best = null;
+  for (let r = 1; r <= Math.min(3, n); r++) {
+    const rws = Array.from({ length: r }, (_, k) => Math.floor(n / r) + (k < n % r ? 1 : 0));
+    const cw = Math.min(100, (bw - (rws[0] - 1) * gap) / rws[0]);
+    const w = Math.min(cw * 0.86, ((bh - (r - 1) * rowGap) / r - 6) / rowPerW);
+    if (!best || w > best.W + 0.5) best = { rows: rws, colW: cw, W: w };
+  }
+  const { rows, colW, W } = best;
   const H = W * 0.36;            // видимая толщина гайки (шаг по высоте)
   const a = W * 0.2165;          // половина высоты верхней грани
   const g = {
@@ -227,118 +248,195 @@ function rodFront(i, holeY) {
   return el;
 }
 
-// landing: { bolt, visible } — во время полёта на этом болту видны только первые visible гаек,
-// остальные ещё в воздухе, и стержень рисуется по старой верхней гайке.
-function render(landing = null) {
+// ---------- Гайки на экране ----------
+// У каждой гайки свой элемент, который живёт между ходами. После каждого нажатия гайки
+// едут туда, где должны быть, — от того места, где они сейчас на экране, даже если ещё
+// летят. Поэтому выбирать болты и делать ходы можно, не дожидаясь конца полёта.
+
+let ids = [];              // ids[i][k] — номер гайки на k-м месте болта i
+const nutEls = new Map();  // номер гайки -> её элемент
+let slotEls = [];          // подложки болтов (по ним нажимают)
+let nextId = 1;
+
+function updateHeader() {
   const g = store.current;
-  const bolts = g.bolts;
-  $("level-title").textContent = LEVELS[g.level].label;
+  $("level-title").textContent = `${LEVELS[g.level].label}, ${CAP} ${nutsWord(CAP)}`;
   $("moves").textContent = `Ходов: ${g.moves}`;
   $("undo").disabled = !g.history.length;
-  $("extra").disabled = bolts.length - g.start.length >= MAX_EXTRA;
+  $("extra").disabled = g.bolts.length - g.start.length >= MAX_EXTRA;
+}
 
+// Полная перерисовка без анимации: начало игры, «Отменить», «Заново», новый болт,
+// перемотка подсказки, поворот экрана. Полёты, если были, сразу заканчиваются.
+function render() {
+  const g = store.current;
   const board = $("board");
-  geo = computeGeo(bolts.length);
+  geo = computeGeo(g.bolts.length);
   board.innerHTML = "";
-  bolts.forEach((b, i) => {
+  nutEls.clear();
+  slotEls = [];
+  ids = g.bolts.map((b) => b.map(() => nextId++));
+  g.bolts.forEach((b, i) => {
     const pos = geo.bolts[i];
     const slot = document.createElement("button");
-    slot.className = "bolt" + (selected === i ? " selected" : "");
+    slot.className = "bolt";
     slot.dataset.i = i;
     slot.setAttribute("aria-label", `Болт ${i + 1}`);
     Object.assign(slot.style, { left: `${pos.left}px`, top: `${pos.top}px`, width: `${geo.colW}px`, height: `${geo.rowH}px` });
     slot.innerHTML = boltSVG(i);
     slot.onclick = () => tapBolt(i);
     board.append(slot);
-
-    const liftFrom = selected === i ? b.length - topRun(b) : b.length;     // с этой гайки и выше — приподняты
-    const onBolt = landing && landing.bolt === i ? landing.visible : b.length; // сколько гаек уже на месте
+    slotEls.push(slot);
     b.forEach((color, k) => {
-      const nut = document.createElement("div");
-      nut.className = "nut";
-      nut.dataset.bolt = i;
-      nut.dataset.slot = k;
-      const lifted = k >= liftFrom;
-      const { x, y } = nutPos(i, k);
-      const top = y - (lifted ? geo.lift : 0);
-      Object.assign(nut.style, { left: `${x}px`, top: `${top}px` });
-      nut.innerHTML = nutSVG(color);
-      board.append(nut);
-      if (k >= onBolt) return; // ещё летит
-      // Верхняя грань открыта, если сверху нет гайки или над ней зазор (верхние приподняты).
-      const exposed = k === onBolt - 1 || (k === liftFrom - 1 && liftFrom < onBolt);
-      if (exposed) {
-        const front = rodFront(i, top + geo.a);
-        if (front) board.append(front);
-      }
+      const el = document.createElement("div");
+      el.className = "nut";
+      el.innerHTML = nutSVG(color);
+      nutEls.set(ids[i][k], el);
+      board.append(el);
     });
   });
+  sync({ instant: true });
+}
+
+function targetOf(i, k, lifted) {
+  const p = nutPos(i, k);
+  return { x: p.x, y: p.y - (lifted ? geo.lift : 0) };
+}
+
+// Где гайка нарисована прямо сейчас (с учётом идущей анимации).
+function shownAt(el) {
+  const m = new DOMMatrixReadOnly(getComputedStyle(el).transform);
+  return { x: parseFloat(el.style.left) + m.m41, y: parseFloat(el.style.top) + m.m42 };
+}
+
+// Расставляет гайки по местам. moved: { from, ids } — гайки, которые только что сделали ход.
+function sync({ instant = false, moved = null } = {}) {
+  const g = store.current;
+  updateHeader();
+  slotEls.forEach((s, i) => s.classList.toggle("selected", selected === i));
+  const shown = new Map();
+  if (!instant) for (const [id, el] of nutEls) if (el.style.left) shown.set(id, shownAt(el));
+
+  g.bolts.forEach((b, i) => {
+    const liftFrom = selected === i ? b.length - topRun(b) : b.length;
+    b.forEach((_, k) => {
+      const id = ids[i][k], el = nutEls.get(id);
+      const t = targetOf(i, k, k >= liftFrom);
+      const was = { x: parseFloat(el.style.left), y: parseFloat(el.style.top) };
+      el.dataset.bolt = i;
+      el.dataset.slot = k;
+      el.style.left = `${t.x}px`;
+      el.style.top = `${t.y}px`;
+      if (instant) { stopFlight(el); el.style.zIndex = 10 + 2 * k; return; }
+      const q = moved ? moved.ids.indexOf(id) : -1;
+      const changed = !(Math.abs(was.x - t.x) < 0.5 && Math.abs(was.y - t.y) < 0.5);
+      if (q === -1 && !changed) { if (!el.flight) el.style.zIndex = 10 + 2 * k; return; } // летящая летит дальше
+      const p = shown.get(id) || t;
+      const dx = p.x - t.x, dy = p.y - t.y;
+      if (q !== -1) fly(el, dx, dy, { from: moved.from, to: i, delay: q * STAGGER_MS, midAir: !!el.flight, duration: FLIGHT_MS });
+      else if (el.flight) fly(el, dx, dy, { from: null, to: i, delay: 0, midAir: true, duration: Math.max(200, el.flight.end - performance.now()) });
+      else fly(el, dx, dy, { from: i, to: i, delay: 0, midAir: false, duration: 160 }); // подъём или опускание
+    });
+  });
+  updateRods();
 }
 
 // Полёт гаек: подъём со своего болта, дуга по воздуху и посадка — около 0,6 секунды.
 const FLIGHT_MS = 600, STAGGER_MS = 90;
 
-function flyNuts(from, to, count, fromLen, toLen) {
-  const g = geo;
-  const nuts = $("board").querySelectorAll(".nut");
-  const src = g.bolts[from], dst = g.bolts[to];
-  const hoverAbove = (bolt) => bolt.rodTop - (2 * g.a + g.H) - g.H * 0.3;   // гайка целиком выше стержня
-  let longest = 0;
-  const landed = []; // куски стержня над уже севшими гайками
-  for (let q = 0; q < count; q++) {
-    // Первой улетает верхняя гайка и садится ниже всех новых.
-    const oldPos = nutPos(from, fromLen - 1 - q);
-    oldPos.y -= g.lift; // она была приподнята, когда болт выбрали
-    const newPos = nutPos(to, toLen + q);
-    const el = [...nuts].find((n) => +n.dataset.bolt === to && +n.dataset.slot === toLen + q);
-    if (!el) continue;
-    const dx = oldPos.x - newPos.x;
-    const up1 = Math.min(oldPos.y, hoverAbove(src)) - newPos.y;
-    const up2 = Math.min(newPos.y, hoverAbove(dst)) - newPos.y;
-    const peak = Math.min(up1, up2) - g.H * 1.2;
-    const tilt = dx > 0 ? -14 : 14;
-    const ys = [oldPos.y - newPos.y, up1, peak, up2, 3, 0];
-    const offsets = [0, 0.22, 0.5, 0.76, 0.93, 1];
-    const easings = ["ease-out", "ease-in-out", "ease-in-out", "ease-in", "ease-out", "linear"];
-    const xs = [dx, dx, dx / 2, 0, 0, 0];
-    const timing = { duration: FLIGHT_MS, delay: q * STAGGER_MS, fill: "backwards" };
-    el.classList.add("flying");
-    const anim = el.animate(ys.map((y, k) => ({
-      transform: `translate(${xs[k]}px, ${y}px)` + (k === 2 ? ` rotate(${tilt}deg)` : ""),
-      offset: offsets[k], easing: easings[k],
-    })), timing);
+function stopFlight(el) {
+  el.getAnimations().forEach((a) => a.cancel());
+  if (el.flight) { clearTimeout(el.flight.timer); el.flight.overlays.forEach((o) => o.remove()); }
+  el.flight = null;
+  el.classList.remove("flying");
+}
 
-    // Пока гайка надета на стержень (при взлёте и при посадке), стержень должен выходить
-    // из её отверстия: рисуем над ней кусок стержня, который укорачивается/растёт вместе с ней.
-    const holeAt = (k) => newPos.y + g.a + ys[k];
-    // keys — какие ключевые кадры относятся к этому болту; в остальных берём ближайший из них,
-    // чтобы кусок стержня оставался скрытым. Длина считается без округления до нуля,
-    // поэтому кусок исчезает ровно тогда, когда отверстие гайки проходит конец стержня.
-    const overlay = (bi, keys) => {
-      const R = g.bolts[bi].rodTop;
-      const v = ys.map((_, k) => holeAt(Math.min(Math.max(k, keys[0]), keys[keys.length - 1])) - R);
-      const Lmax = Math.max(0, ...v);
-      if (Lmax < 0.5) return null;
-      const piece = rodFront(bi, R + Lmax);
-      piece.classList.add("over");
-      $("board").append(piece);
-      const cap2 = g.rodW / 2, total = Lmax + cap2;
-      piece.animate(v.map((l, k) => ({ clipPath: `inset(0 0 ${(total - (l + cap2)).toFixed(1)}px 0)`, offset: offsets[k], easing: easings[k] })),
-        { ...timing, fill: "both" });
-      return piece;
-    };
-    const lift = overlay(from, [0, 1]);                  // взлёт: от начала до подъёма над стержнем
-    const land = overlay(to, [3, 4, 5]);                 // посадка: от зависания над болтом до конца
-    anim.onfinish = () => {
-      el.classList.remove("flying");
-      lift?.remove();
-      // Предыдущая севшая гайка теперь закрыта этой — её кусок стержня больше не нужен.
-      landed.at(-1)?.remove();
-      if (land) { land.classList.replace("over", "settled"); landed.push(land); }
-    };
-    longest = FLIGHT_MS + q * STAGGER_MS;
+// dx, dy — где гайка сейчас относительно своего нового места.
+function fly(el, dx, dy, { from, to, delay, midAir, duration }) {
+  stopFlight(el);
+  const g = geo;
+  const tY = parseFloat(el.style.top);
+  const hover = (bi) => g.bolts[bi].rodTop - (2 * g.a + g.H) - g.H * 0.3 - tY; // целиком выше стержня
+  const upT = Math.min(0, hover(to));
+  let xs, ys, offsets, easings, tiltAt = -1, landKeys, liftKeys = null;
+  if (Math.abs(dx) < 1) {
+    // Тот же болт: просто вверх или вниз.
+    xs = [0, 0]; ys = [dy, 0]; offsets = [0, 1]; easings = [dy < 0 ? "ease-in" : "ease-out", "linear"];
+    landKeys = [0, 1];
+  } else if (midAir) {
+    // Уже в воздухе: сразу по дуге к новому болту.
+    const peak = Math.min(dy, upT) - g.H * 0.8;
+    xs = [dx, dx / 2, 0, 0, 0]; ys = [dy, peak, upT, 3, 0]; offsets = [0, 0.4, 0.72, 0.92, 1];
+    easings = ["ease-in-out", "ease-in-out", "ease-in", "ease-out", "linear"]; tiltAt = 1; landKeys = [2, 3, 4];
+  } else {
+    const upS = Math.min(dy, hover(from));
+    const peak = Math.min(upS, upT) - g.H * 1.2;
+    xs = [dx, dx, dx / 2, 0, 0, 0]; ys = [dy, upS, peak, upT, 3, 0]; offsets = [0, 0.22, 0.5, 0.76, 0.93, 1];
+    easings = ["ease-out", "ease-in-out", "ease-in-out", "ease-in", "ease-out", "linear"]; tiltAt = 2;
+    landKeys = [3, 4, 5]; liftKeys = [0, 1];
   }
-  return longest;
+  const tilt = dx > 0 ? -14 : 14;
+  const timing = { duration, delay, fill: "backwards" };
+  el.classList.add("flying");
+  el.style.zIndex = 100;
+  const anim = el.animate(ys.map((y, k) => ({
+    transform: `translate(${xs[k]}px, ${y}px)` + (k === tiltAt ? ` rotate(${tilt}deg)` : ""),
+    offset: offsets[k], easing: easings[k],
+  })), timing);
+
+  // Пока гайка надета на стержень (при взлёте и при посадке), стержень должен выходить
+  // из её отверстия: рисуем над ней кусок стержня, который укорачивается/растёт вместе с ней.
+  // Длина считается без округления до нуля, поэтому кусок исчезает ровно тогда,
+  // когда отверстие гайки проходит конец стержня.
+  const overlay = (bi, keys) => {
+    const R = g.bolts[bi].rodTop;
+    const v = ys.map((_, k) => tY + g.a + ys[Math.min(Math.max(k, keys[0]), keys[keys.length - 1])] - R);
+    const Lmax = Math.max(0, ...v);
+    if (Lmax < 0.5) return null;
+    const piece = rodFront(bi, R + Lmax);
+    piece.classList.add("over");
+    $("board").append(piece);
+    const cap2 = g.rodW / 2, total = Lmax + cap2;
+    piece.animate(v.map((l, k) => ({ clipPath: `inset(0 0 ${(total - (l + cap2)).toFixed(1)}px 0)`, offset: offsets[k], easing: easings[k] })),
+      { ...timing, fill: "both" });
+    return piece;
+  };
+  const overlays = [overlay(to, landKeys)];
+  if (liftKeys && from !== null) overlays.push(overlay(from, liftKeys));
+  const land = () => {
+    if (el.flight?.anim !== anim) return;
+    clearTimeout(el.flight.timer);
+    el.flight.overlays.forEach((o) => o.remove());
+    el.flight = null;
+    el.classList.remove("flying");
+    el.style.zIndex = 10 + 2 * +el.dataset.slot;
+    updateRods();
+  };
+  // Запасной таймер: если сигнал об окончании не пришёл (например, экран погас во время
+  // полёта), гайка всё равно садится на место.
+  const timer = setTimeout(() => { if (el.flight?.anim === anim) { anim.finish(); land(); } }, delay + duration + 120);
+  el.flight = { anim, timer, end: performance.now() + delay + duration, overlays: overlays.filter(Boolean) };
+  anim.onfinish = land;
+}
+
+// Куски стержня над открытыми верхними гранями севших гаек (летящие не считаются).
+function updateRods() {
+  const board = $("board");
+  board.querySelectorAll(".rod-front:not(.over)").forEach((p) => p.remove());
+  store.current.bolts.forEach((b, i) => {
+    const liftFrom = selected === i ? b.length - topRun(b) : b.length;
+    const sat = b.map((_, k) => !nutEls.get(ids[i][k]).flight);
+    for (let k = 0; k < b.length; k++) {
+      if (!sat[k]) continue;
+      // Открыта, если выше нет севшей гайки или над ней зазор (верхние приподняты).
+      const exposed = k === b.length - 1 || !sat[k + 1] || (k === liftFrom - 1);
+      if (!exposed) continue;
+      const piece = rodFront(i, parseFloat(nutEls.get(ids[i][k]).style.top) + geo.a);
+      if (!piece) continue;
+      piece.style.zIndex = 11 + 2 * k;
+      board.append(piece);
+    }
+  });
 }
 
 function say(text, ms = 2600) {
@@ -349,25 +447,15 @@ function say(text, ms = 2600) {
 }
 
 function shakeBolt(i) {
-  const el = $("board").querySelector(`.bolt[data-i="${i}"]`);
+  const el = slotEls[i];
   if (!el) return;
   el.classList.remove("shake");
   void el.offsetWidth;
   el.classList.add("shake");
 }
 
-// Выбранные гайки плавно поднимаются.
-function animateLift(i) {
-  const b = store.current.bolts[i];
-  const from = b.length - topRun(b);
-  $("board").querySelectorAll(`.nut[data-bolt="${i}"]`).forEach((el) => {
-    if (+el.dataset.slot >= from) el.animate([{ transform: `translateY(${geo.lift}px)` }, { transform: "none" }], { duration: 160, easing: "ease-out" });
-  });
-}
-
 function tapBolt(i) {
-  if (busy) return;
-  const prevSelected = selected;
+  if (busy) return; // идёт перемотка подсказки
   const g = store.current;
   const bolts = g.bolts;
   if (selected === null) {
@@ -378,40 +466,47 @@ function tapBolt(i) {
   } else {
     const n = movable(bolts, selected, i);
     if (n) {
-      const from = selected, fromLen = bolts[from].length, toLen = bolts[i].length;
+      const from = selected;
+      // Первой улетает верхняя гайка и садится ниже всех новых.
+      const movedIds = [];
+      for (let q = 0; q < n; q++) { const id = ids[from].pop(); ids[i].push(id); movedIds.push(id); }
       g.history.push(snapshot(g));
       g.bolts = applyMove(bolts, from, i);
       g.moves++;
       selected = null;
       save();
-      render({ bolt: i, visible: toLen });
-      // Пока гайки летят, нажатия не принимаем.
-      busy = true;
-      const ms = flyNuts(from, i, n, fromLen, toLen);
-      setTimeout(() => {
-        busy = false;
-        render(); // все гайки сели — стержень проходит через новую верхнюю
-        if (navigator.vibrate) navigator.vibrate(20);
-        afterMove();
-      }, ms);
+      sync({ moved: { from, ids: movedIds } });
+      if (navigator.vibrate) navigator.vibrate(20);
+      afterMove();
       return;
     }
     if (bolts[i].length) selected = i;   // выбрали другой болт
     else shakeBolt(i);
   }
-  render();
-  if (selected !== null && selected !== prevSelected) animateLift(selected);
+  sync();
+}
+
+// Ждём, пока все гайки сядут.
+function whenSettled(cb) {
+  const busyNow = busy || [...nutEls.values()].some((el) => el.flight);
+  if (busyNow) setTimeout(() => whenSettled(cb), 80);
+  else cb();
 }
 
 function afterMove() {
   const g = store.current;
   if (isSolved(g.bolts)) {
-    store.solved[g.level]++;
-    $("win-message").textContent = MESSAGES[drawFromBag("message", MESSAGES.length)];
-    $("win-emoji").textContent = WIN_EMOJI[Math.floor(Math.random() * WIN_EMOJI.length)];
-    $("win-sub").textContent = `Всё разложено по местам за ${g.moves} ${movesWord(g.moves)}`;
-    save();
-    setTimeout(() => { $("win").hidden = false; }, 300);
+    // Поздравление — когда последняя гайка села (и если за это время ничего не отменили).
+    whenSettled(() => setTimeout(() => {
+      if (store.current !== g || !isSolved(g.bolts) || !$("win").hidden || g.won) return;
+      g.won = true;
+      store.solved[g.level]++;
+      $("win-message").textContent = MESSAGES[drawFromBag("message", MESSAGES.length)];
+      $("win-emoji").textContent = WIN_EMOJI[Math.floor(Math.random() * WIN_EMOJI.length)];
+      $("win-sub").textContent = `Всё разложено по местам за ${g.moves} ${movesWord(g.moves)}`;
+      save();
+      $("win").hidden = false;
+    }, 250));
   } else if (!hasAnyMove(g.bolts)) {
     say("Ходов больше нет — нажмите 💡, и игра вернётся туда, где можно выиграть", 6000);
   }
@@ -502,10 +597,11 @@ $("hint").onclick = async () => {
     return;
   }
   const [from, to] = res.path[0];
-  render();
-  const els = $("board").querySelectorAll(".bolt");
-  els[from].classList.add("hint-from");
-  els[to].classList.add("hint-to");
+  sync();
+  slotEls.forEach((s) => s.classList.remove("hint-from", "hint-to"));
+  void slotEls[from].offsetWidth;
+  slotEls[from].classList.add("hint-from");
+  slotEls[to].classList.add("hint-to");
   say(back
     ? `Вернулись на ${back} ${stepsWord(back)} назад. Теперь: с жёлтого болта — на зелёный`
     : "Подсказка: с жёлтого болта — на зелёный", back ? 7000 : 3500);
