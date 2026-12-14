@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Найди слова</title>
+  <meta name="theme-color" content="#2f6f5e">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Главное меню -->
+  <section id="menu" class="screen">
+    <header class="menu-head">
+      <h1>Найди слова</h1>
+      <p class="solved" id="solved"></p>
+    </header>
+
+    <button id="continue" class="big-btn primary" hidden>▶ Продолжить игру</button>
+
+    <h2>Сложность</h2>
+    <div class="levels" id="levels"></div>
+
+    <h2>Тема</h2>
+    <div class="themes" id="themes"></div>
+  </section>
+
+  <!-- Игра -->
+  <section id="game" class="screen" hidden>
+    <header class="game-head">
+      <button id="back" class="icon-btn" aria-label="Меню">←</button>
+      <div class="title">
+        <div id="theme-title"></div>
+        <div id="progress" class="progress"></div>
+      </div>
+      <button id="hint" class="icon-btn" aria-label="Подсказка">💡</button>
+    </header>
+
+    <div id="board" class="board">
+      <svg id="marks" class="marks" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div id="cells" class="cells"></div>
+    </div>
+
+    <ul id="word-list" class="word-list"></ul>
+  </section>
+
+  <!-- Победа -->
+  <div id="win" class="overlay" hidden>
+    <div class="win-card">
+      <div class="win-emoji" id="win-emoji">🎉</div>
+      <h2 id="win-message">Молодец!</h2>
+      <p>Все слова найдены</p>
+      <button id="next" class="big-btn primary">Следующая головоломка</button>
+      <button id="to-menu" class="big-btn">В меню</button>
+    </div>
+  </div>
+
+  <script src="words.js"></script>
+  <script src="messages.js"></script>
+  <script src="game.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

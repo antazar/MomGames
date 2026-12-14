@@ -1,0 +1,219 @@
+:root {
+  --bg: #fbf7f0;
+  --ink: #2a2a2a;
+  --muted: #6b6b6b;
+  --accent: #2f6f5e;
+  --accent-soft: #dcebe5;
+  --card: #ffffff;
+  --line: #e7e0d4;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: system-ui, -apple-system, "Roboto", "Segoe UI", sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+
+body {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border: none;
+  background: none;
+}
+
+[hidden] { display: none !important; }
+
+.screen {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+}
+
+/* ---------- Меню ---------- */
+
+.menu-head { text-align: center; margin: 8px 0 16px; }
+h1 { font-size: 34px; margin: 0; color: var(--accent); }
+h2 { font-size: 20px; margin: 22px 0 10px; color: var(--muted); font-weight: 600; }
+.solved { margin: 6px 0 0; color: var(--muted); font-size: 17px; }
+
+.big-btn {
+  display: block;
+  width: 100%;
+  padding: 16px;
+  margin: 10px 0;
+  font-size: 21px;
+  font-weight: 600;
+  border-radius: 16px;
+  background: var(--card);
+  border: 2px solid var(--line);
+}
+.big-btn.primary {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.levels {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.level {
+  padding: 12px 4px;
+  border-radius: 14px;
+  background: var(--card);
+  border: 2px solid var(--line);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.level small { display: block; font-weight: 400; color: var(--muted); font-size: 15px; }
+.level.active { border-color: var(--accent); background: var(--accent-soft); }
+
+.themes {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+.theme {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 12px;
+  border-radius: 14px;
+  background: var(--card);
+  border: 2px solid var(--line);
+  font-size: 18px;
+  text-align: left;
+  line-height: 1.2;
+}
+.theme .emoji { font-size: 28px; flex: none; }
+.theme.special { background: var(--accent-soft); border-color: #b9d6cb; font-weight: 600; }
+.theme:active, .level:active, .big-btn:active { transform: scale(0.97); }
+
+/* ---------- Игра ---------- */
+
+#game.screen { padding-top: max(10px, env(safe-area-inset-top)); }
+
+.game-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.game-head .title { flex: 1; text-align: center; }
+#theme-title { font-size: 22px; font-weight: 700; }
+.progress { font-size: 16px; color: var(--muted); margin-top: 2px; }
+.icon-btn {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: var(--card);
+  border: 2px solid var(--line);
+  font-size: 26px;
+  flex: none;
+}
+
+.board {
+  position: relative;
+  width: min(100%, 62vh);
+  aspect-ratio: 1;
+  margin: 0 auto;
+  background: var(--card);
+  border-radius: 16px;
+  border: 2px solid var(--line);
+  touch-action: none;
+  overflow: hidden;
+}
+.marks, .cells {
+  position: absolute;
+  inset: 6px;
+}
+.marks { width: calc(100% - 12px); height: calc(100% - 12px); }
+.cells {
+  display: grid;
+}
+.cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  pointer-events: none;
+}
+.cell.hint { animation: hint 0.7s ease-in-out 4; }
+@keyframes hint {
+  50% { transform: scale(1.5); color: #d9480f; }
+}
+
+.marks line { stroke-linecap: round; }
+.marks .sel { stroke: #f2b84b; opacity: 0.65; }
+.marks .sel.bad { stroke: #e57373; }
+.marks .found { opacity: 0.5; }
+.marks .pending { fill: #f2b84b; opacity: 0.65; }
+
+.word-list {
+  list-style: none;
+  padding: 0;
+  margin: 14px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.word-list li {
+  padding: 7px 12px;
+  border-radius: 12px;
+  background: var(--card);
+  border: 2px solid var(--line);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+.word-list li.found {
+  text-decoration: line-through;
+  color: var(--muted);
+  border-color: transparent;
+}
+.word-list li.hinted { animation: chip 0.7s ease-in-out 4; }
+@keyframes chip {
+  50% { border-color: #d9480f; transform: scale(1.08); }
+}
+
+/* ---------- Победа ---------- */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(30, 30, 30, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.win-card {
+  background: var(--card);
+  border-radius: 22px;
+  padding: 26px 22px;
+  width: min(100%, 420px);
+  text-align: center;
+  animation: pop 0.35s ease-out;
+}
+.win-emoji { font-size: 64px; }
+.win-card h2 { color: var(--accent); font-size: 28px; line-height: 1.25; margin: 6px 0 8px; text-wrap: balance; }
+.win-card p { font-size: 20px; margin: 0 0 14px; }
+@keyframes pop {
+  from { transform: scale(0.8); opacity: 0; }
+}
