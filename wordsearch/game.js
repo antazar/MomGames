@@ -59,8 +59,17 @@ function placements(grid, word) {
   return found;
 }
 
+// Порядок, в котором пробуем слова: сначала ни разу не встречавшиеся,
+// потом те, что были давно. Недавние слова идут в самый конец.
+// lastUsed — { СЛОВО: номер головоломки, где оно было в последний раз }.
+function wordOrder(usable, lastUsed, rng) {
+  const fresh = shuffle(usable.filter((w) => !(w in lastUsed)), rng);
+  const old = shuffle(usable.filter((w) => w in lastUsed), rng).sort((a, b) => lastUsed[a] - lastUsed[b]);
+  return fresh.concat(old);
+}
+
 // Возвращает { size, grid: [строки], words: [{word, r, c, dr, dc}] }.
-function generatePuzzle(pool, levelKey, rng = Math.random) {
+function generatePuzzle(pool, levelKey, rng = Math.random, lastUsed = {}) {
   const { size, count } = LEVELS[levelKey];
   const usable = pool.filter((w) => w.length >= 3 && w.length <= size);
   let best = null;
@@ -68,7 +77,7 @@ function generatePuzzle(pool, levelKey, rng = Math.random) {
   for (let attempt = 0; attempt < 40; attempt++) {
     const grid = Array.from({ length: size }, () => Array(size).fill(null));
     const placed = [];
-    for (const word of shuffle(usable, rng)) {
+    for (const word of wordOrder(usable, lastUsed, rng)) {
       if (placed.length === count) break;
       // Не берём слова, которые прячутся внутри друг друга (СОК и СОКОЛ).
       if (placed.some((p) => p.word.includes(word) || word.includes(p.word))) continue;

@@ -83,7 +83,12 @@ function renderMenu() {
 
 function startGame(themeIndex) {
   const pool = themeIndex === MIXED ? allWords(THEMES) : wordsOf(THEMES[themeIndex]);
-  const puzzle = generatePuzzle(pool, store.level);
+  // Помним, в какой головоломке каждое слово было последний раз,
+  // чтобы слова не повторялись, пока в теме есть другие.
+  store.lastUsed = store.lastUsed || {};
+  const puzzle = generatePuzzle(pool, store.level, Math.random, store.lastUsed);
+  store.puzzleNo = (store.puzzleNo || 0) + 1;
+  for (const w of puzzle.words) store.lastUsed[w.word] = store.puzzleNo;
   store.current = {
     themeIndex,
     title: themeIndex === MIXED ? "Вперемешку" : THEMES[themeIndex].name,
