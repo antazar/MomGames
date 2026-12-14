@@ -1,33 +1,33 @@
 // Хранит игру на телефоне, чтобы она работала без интернета.
 // После любых изменений в файлах увеличьте номер версии — тогда телефон скачает обновление.
-const VERSION = "wordsearch-5";
+const VERSION = "wordsearch-6";
 const FILES = [
   "./",
   "index.html",
   "style.css",
   "words.js",
-  "messages.js",
-  "photos.js",
+  "../shared/messages.js",
+  "../shared/photos.js",
   "game.js",
   "app.js",
   "manifest.webmanifest",
   "icons/icon-192.png",
   "icons/icon-512.png",
   "icons/icon-maskable-512.png",
-  "bg/01.jpg",
-  "bg/02.jpg",
-  "bg/03.jpg",
-  "bg/04.jpg",
-  "bg/05.jpg",
-  "bg/06.jpg",
-  "bg/07.jpg",
-  "bg/08.jpg",
-  "bg/09.jpg",
-  "bg/10.jpg",
-  "bg/11.jpg",
-  "bg/12.jpg",
-  "bg/13.jpg",
-  "bg/14.jpg",
+  "../shared/bg/01.jpg",
+  "../shared/bg/02.jpg",
+  "../shared/bg/03.jpg",
+  "../shared/bg/04.jpg",
+  "../shared/bg/05.jpg",
+  "../shared/bg/06.jpg",
+  "../shared/bg/07.jpg",
+  "../shared/bg/08.jpg",
+  "../shared/bg/09.jpg",
+  "../shared/bg/10.jpg",
+  "../shared/bg/11.jpg",
+  "../shared/bg/12.jpg",
+  "../shared/bg/13.jpg",
+  "../shared/bg/14.jpg",
 ];
 
 self.addEventListener("install", (e) => {
@@ -38,7 +38,8 @@ self.addEventListener("install", (e) => {
 self.addEventListener("activate", (e) => {
   e.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k)))
+      // Удаляем только свои старые версии: другие игры на этом сайте хранят свои файлы рядом.
+      Promise.all(keys.filter((k) => k.startsWith("wordsearch-") && k !== VERSION).map((k) => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
 });

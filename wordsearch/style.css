@@ -160,9 +160,9 @@ h2 { font-size: 20px; margin: 22px 0 10px; color: var(--muted); font-weight: 600
 }
 .marks, .cells {
   position: absolute;
-  inset: 6px;
+  inset: 4px;
 }
-.marks { width: calc(100% - 12px); height: calc(100% - 12px); }
+.marks { width: calc(100% - 8px); height: calc(100% - 8px); }
 .cells {
   display: grid;
 }

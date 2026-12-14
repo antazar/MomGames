@@ -157,7 +157,9 @@ function sizeLetters() {
   const g = store.current;
   if (!g) return;
   const cellPx = $("cells").clientWidth / g.size;
-  $("cells").style.fontSize = `${Math.round(cellPx * 0.6)}px`;
+  // На больших сетках клетки мельче, поэтому буквы занимают бо́льшую часть клетки.
+  const fill = g.size >= 12 ? 0.74 : g.size >= 10 ? 0.66 : 0.6;
+  $("cells").style.fontSize = `${Math.round(cellPx * fill)}px`;
 }
 window.addEventListener("resize", sizeLetters);
 

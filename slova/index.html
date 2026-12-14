@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Слова из слова</title>
+  <meta name="theme-color" content="#a8532a">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="bg" class="bg"></div>
+
+  <!-- Главное меню -->
+  <section id="menu" class="screen">
+    <header class="panel menu-head">
+      <h1>Слова из слова</h1>
+      <p class="sub" id="menu-progress"></p>
+    </header>
+
+    <button id="play" class="big-btn primary">▶ Играть</button>
+
+    <h2><span class="label">Пройденные слова</span></h2>
+    <p class="hint-text panel" id="levels-empty">Здесь появятся слова, которые вы уже прошли. В них можно вернуться и найти ещё.</p>
+    <div class="levels" id="levels"></div>
+  </section>
+
+  <!-- Игра -->
+  <section id="game" class="screen game" hidden>
+    <header class="game-head">
+      <button id="back" class="icon-btn" aria-label="Меню">←</button>
+      <div class="title panel">
+        <div id="level-title"></div>
+        <div id="progress" class="progress"></div>
+      </div>
+      <button id="hint" class="icon-btn" aria-label="Подсказка">💡</button>
+    </header>
+
+    <div class="bar"><div id="bar-fill" class="bar-fill"></div></div>
+
+    <div id="found" class="found panel"></div>
+
+    <div id="hint-line" class="hint-line panel" hidden></div>
+    <div id="feedback" class="feedback"></div>
+
+    <div class="entry">
+      <div id="typed" class="typed"></div>
+      <button id="clear" class="icon-btn small" aria-label="Очистить">✕</button>
+    </div>
+
+    <div id="tiles" class="tiles"></div>
+
+    <div class="actions">
+      <button id="erase" class="big-btn">⌫ Стереть</button>
+      <button id="check" class="big-btn primary">✓ Проверить</button>
+    </div>
+  </section>
+
+  <!-- Слово пройдено -->
+  <div id="win" class="overlay" hidden>
+    <div class="win-card">
+      <div class="win-emoji" id="win-emoji">🎉</div>
+      <h2 id="win-message">Молодец!</h2>
+      <p id="win-sub">Слово пройдено</p>
+      <button id="next" class="big-btn primary">Следующее слово</button>
+      <button id="stay" class="big-btn">Искать дальше</button>
+    </div>
+  </div>
+
+  <script src="dict.js"></script>
+  <script src="puzzles.js"></script>
+  <script src="../shared/messages.js"></script>
+  <script src="../shared/photos.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
