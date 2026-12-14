@@ -105,74 +105,34 @@ h2 { font-size: 20px; margin: 22px 0 10px; font-weight: 600; }
 
 .board {
   flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 14px;
-}
-.row { display: flex; justify-content: center; gap: 6px; }
-
-/* Болт: стержень с резьбой на подставке, гайки складываются снизу вверх. */
-.bolt {
   position: relative;
-  flex: 0 1 var(--col-w, 64px);
-  height: calc(var(--nut-h) * 5.3 + 14px);
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.55);
-  -webkit-backdrop-filter: blur(4px);
-  backdrop-filter: blur(4px);
+  min-height: 0;
 }
-.bolt.selected { background: rgba(255, 255, 255, 0.85); box-shadow: 0 0 0 3px var(--accent); }
+
+/* Место болта: полупрозрачная подложка, по ней же нажимают. */
+.bolt {
+  position: absolute;
+  padding: 0;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.38);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+.bolt-art { display: block; pointer-events: none; }
+.bolt.selected { background: rgba(255, 255, 255, 0.7); box-shadow: 0 0 0 3px var(--accent); }
 .bolt.hint-from { animation: glow-from 0.8s ease-in-out 4; }
 .bolt.hint-to { animation: glow-to 0.8s ease-in-out 4; }
 .bolt.shake { animation: shake 0.35s; }
-.rod {
-  position: absolute;
-  left: 50%;
-  bottom: 12px;
-  width: 22%;
-  height: calc(var(--nut-h) * 4.4);
-  transform: translateX(-50%);
-  border-radius: 5px 5px 2px 2px;
-  background:
-    repeating-linear-gradient(170deg, rgba(0, 0, 0, 0.18) 0 2px, transparent 2px 6px),
-    linear-gradient(90deg, #8d98a3, #e4e9ee 45%, #9aa5b0);
-}
-.base {
-  position: absolute;
-  left: 10%;
-  right: 10%;
-  bottom: 4px;
-  height: 9px;
-  border-radius: 4px;
-  background: linear-gradient(#a9b3bd, #6f7a85);
-}
 
+/* Гайка нарисована в SVG; сама по себе не нажимается — нажатие идёт на болт под ней. */
 .nut {
   position: absolute;
-  left: 7%;
-  right: 7%;
-  height: calc(var(--nut-h) - 2px);
-  clip-path: polygon(9% 0, 91% 0, 100% 50%, 91% 100%, 9% 100%, 0 50%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: bottom 0.18s ease-out, transform 0.18s ease-out;
+  pointer-events: none;
+  transition: transform 0.16s ease-out;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.18));
 }
-.nut svg { width: calc(var(--nut-h) * 0.62); height: calc(var(--nut-h) * 0.62); }
-.nut.lifted { transform: translateY(calc(var(--nut-h) * -0.75)); }
-.nut.landed { animation: land 0.25s ease-out; }
-
-/* Цвета гаек: у каждого свой значок. */
-.c0 { background: linear-gradient(#ff7a73, #e53935 45%, #a82420); fill: #fff; }
-.c1 { background: linear-gradient(#ffb74d, #fb8c00 45%, #b86400); fill: #fff; }
-.c2 { background: linear-gradient(#fff176, #fdd835 45%, #c9a800); fill: #5b4a00; }
-.c3 { background: linear-gradient(#81d585, #43a047 45%, #2a6e2d); fill: #fff; }
-.c4 { background: linear-gradient(#6fe0ee, #00acc1 45%, #00727f); fill: #fff; }
-.c5 { background: linear-gradient(#6e9cf0, #1e63c8 45%, #123f86); fill: #fff; }
-.c6 { background: linear-gradient(#c77ddb, #8e24aa 45%, #5c1670); fill: #fff; }
-.c7 { background: linear-gradient(#ff9cbc, #ec407a 45%, #a8204f); fill: #fff; }
-.c8 { background: linear-gradient(#bfa498, #8d6e63 45%, #5d443b); fill: #fff; }
+.nut svg { display: block; overflow: visible; }
+.nut.flying { z-index: 5; transition: none; filter: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.28)); }
 
 .tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
 .tool {
@@ -211,3 +171,9 @@ h2 { font-size: 20px; margin: 22px 0 10px; font-weight: 600; }
 .win-emoji { font-size: 64px; }
 .win-card h2 { color: var(--accent); font-size: 28px; line-height: 1.25; margin: 6px 0 8px; text-wrap: balance; }
 .win-card p { font-size: 20px; margin: 0 0 14px; }
+
+/* Кусок стержня поверх верхней гайки (болт проходит сквозь неё). */
+.rod-front { position: absolute; pointer-events: none; }
+.rod-front svg { display: block; overflow: visible; }
+.rod-front.over { z-index: 6; }     /* над летящей гайкой */
+.rod-front.settled { z-index: 4; }  /* над севшей гайкой, но под следующей летящей */
