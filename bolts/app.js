@@ -81,6 +81,16 @@ window.addEventListener("popstate", () => {
 
 // ---------- Игра ----------
 
+// Шаг истории: позиция и число ходов на тот момент (старые сохранения хранили только позицию).
+const snapshot = (g) => ({ bolts: g.bolts, moves: g.moves });
+const entryBolts = (e) => (Array.isArray(e) ? e : e.bolts);
+function restore(g, e) {
+  if (Array.isArray(e)) { g.bolts = e; g.moves = Math.max(0, g.moves - 1); }
+  else { g.bolts = e.bolts; g.moves = e.moves; }
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let busy = false;         // идёт перемотка назад — нажатия не принимаем
+
 let selected = null;      // номер выбранного болта
 let landed = null;        // { bolt, count } — гайки, которые только что приехали
 let feedbackTimer = null;
@@ -175,6 +185,7 @@ function shakeBolt(i) {
 }
 
 function tapBolt(i) {
+  if (busy) return;
   const g = store.current;
   const bolts = g.bolts;
   landed = null;
@@ -186,7 +197,7 @@ function tapBolt(i) {
   } else {
     const n = movable(bolts, selected, i);
     if (n) {
-      g.history.push(bolts);
+      g.history.push(snapshot(g));
       g.bolts = applyMove(bolts, selected, i);
       g.moves++;
       landed = { bolt: i, count: n };
@@ -213,7 +224,7 @@ function afterMove() {
     save();
     setTimeout(() => { $("win").hidden = false; }, 600);
   } else if (!hasAnyMove(g.bolts)) {
-    say("Ходов больше нет — нажмите «Отменить» или добавьте болт", 5000);
+    say("Ходов больше нет — нажмите 💡, и игра вернётся туда, где можно выиграть", 6000);
   }
 }
 
@@ -228,9 +239,8 @@ function movesWord(n) {
 
 $("undo").onclick = () => {
   const g = store.current;
-  if (!g.history.length) return;
-  g.bolts = g.history.pop();
-  g.moves = Math.max(0, g.moves - 1);
+  if (busy || !g.history.length) return;
+  restore(g, g.history.pop());
   selected = null;
   landed = null;
   save();
@@ -240,8 +250,8 @@ $("undo").onclick = () => {
 // «Заново» тоже можно отменить: прежняя позиция остаётся в истории.
 $("restart").onclick = () => {
   const g = store.current;
-  if (g.history.length === 0 && g.bolts.length === g.start.length) return;
-  g.history.push(g.bolts);
+  if (busy || (g.history.length === 0 && g.bolts.length === g.start.length)) return;
+  g.history.push(snapshot(g));
   g.bolts = g.start.map((b) => b.slice());
   g.moves = 0;
   selected = null;
@@ -253,8 +263,8 @@ $("restart").onclick = () => {
 
 $("extra").onclick = () => {
   const g = store.current;
-  if (g.bolts.length - g.start.length >= MAX_EXTRA) return;
-  g.history.push(g.bolts);
+  if (busy || g.bolts.length - g.start.length >= MAX_EXTRA) return;
+  g.history.push(snapshot(g));
   g.bolts = g.bolts.concat([[]]);
   selected = null;
   landed = null;
@@ -263,26 +273,57 @@ $("extra").onclick = () => {
   render();
 };
 
-$("hint").onclick = () => {
-  const g = store.current;
-  if (isSolved(g.bolts)) return;
+// Подсказка. Если из текущей позиции выиграть уже нельзя, игра сама отматывает ходы
+// назад до последней позиции, из которой ещё можно выиграть, и показывает верный ход.
+function findHint(g) {
   // Сначала ищем путь, не возвращаясь в уже пройденные позиции.
-  let res = solve(g.bolts, 200000, g.history);
+  let res = solve(g.bolts, 200000, g.history.map(entryBolts));
   if (!res.path && !res.aborted) res = solve(g.bolts);
+  return res;
+}
+
+function stepsWord(n) {
+  const m10 = n % 10, m100 = n % 100;
+  if (m10 === 1 && m100 !== 11) return "шаг";
+  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return "шага";
+  return "шагов";
+}
+
+$("hint").onclick = async () => {
+  const g = store.current;
+  if (busy || isSolved(g.bolts)) return;
+  selected = null;
+  landed = null;
+  let res = findHint(g);
+  let back = 0;
+  if (!res.path && !res.aborted) {
+    let k = g.history.length - 1;
+    while (k >= 0 && !solve(entryBolts(g.history[k])).path) k--;
+    if (k < 0) { say("Не получилось найти подсказку — попробуйте «Заново»", 5000); return; }
+    back = g.history.length - k;
+    busy = true;
+    say(`Отсюда уже не собрать — возвращаемся на ${back} ${stepsWord(back)} назад…`, 20000);
+    while (g.history.length > k) {
+      restore(g, g.history.pop());
+      render();
+      await sleep(back > 8 ? 140 : 300);
+    }
+    busy = false;
+    save();
+    res = findHint(g);
+  }
   if (!res.path) {
-    say(res.aborted
-      ? "Не получилось найти подсказку — попробуйте «Отменить»"
-      : "Отсюда уже не собрать — нажмите «Отменить» или добавьте болт", 5000);
+    say("Не получилось найти подсказку — попробуйте «Отменить»", 5000);
     return;
   }
   const [from, to] = res.path[0];
-  selected = null;
-  landed = null;
   render();
   const els = $("board").querySelectorAll(".bolt");
   els[from].classList.add("hint-from");
   els[to].classList.add("hint-to");
-  say("Подсказка: с жёлтого болта — на зелёный", 3500);
+  say(back
+    ? `Вернулись на ${back} ${stepsWord(back)} назад. Теперь: с жёлтого болта — на зелёный`
+    : "Подсказка: с жёлтого болта — на зелёный", back ? 7000 : 3500);
 };
 
 // ---------- Кнопки ----------
