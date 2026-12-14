@@ -21,6 +21,34 @@ function save() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
 }
 
+// «Мешок»: все элементы по разу в случайном порядке, потом новый круг.
+// Последний элемент круга не повторяется первым в следующем.
+function drawFromBag(name, count) {
+  const bagKey = name + "Bag", lastKey = name + "Last";
+  let bag = (store[bagKey] || []).filter((i) => i < count);
+  if (!bag.length) {
+    bag = Array.from({ length: count }, (_, i) => i);
+    for (let i = bag.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [bag[i], bag[j]] = [bag[j], bag[i]];
+    }
+    if (count > 1 && bag[bag.length - 1] === store[lastKey]) [bag[0], bag[bag.length - 1]] = [bag[bag.length - 1], bag[0]];
+  }
+  const i = bag.pop();
+  store[bagKey] = bag;
+  store[lastKey] = i;
+  return i;
+}
+
+// ---------- Фоновое фото ----------
+
+function showPhoto() {
+  const g = store.current;
+  if (g && (g.photo == null || g.photo >= PHOTOS.length)) { g.photo = drawFromBag("photo", PHOTOS.length); save(); }
+  const i = g ? g.photo : Math.floor(Math.random() * PHOTOS.length);
+  $("bg").style.backgroundImage = `url("${PHOTOS[i]}")`;
+}
+
 // ---------- Меню ----------
 
 function renderMenu() {
@@ -63,6 +91,7 @@ function startGame(themeIndex) {
     grid: puzzle.grid,
     words: puzzle.words.map((w) => ({ ...w, found: false })),
     marks: [], // найденные линии: {r1, c1, r2, c2, color}
+    photo: drawFromBag("photo", PHOTOS.length),
   };
   save();
   showGame();
@@ -77,6 +106,7 @@ function showGame() {
   $("win").hidden = true;
   $("game").hidden = false;
   if (history.state?.screen !== "game") history.pushState({ screen: "game" }, "");
+  showPhoto();
   renderGame();
 }
 
@@ -291,29 +321,11 @@ function tryWord(a, b) {
   drawMarks();
   if (isComplete(g)) {
     store.solved++;
-    $("win-message").textContent = nextMessage();
+    $("win-message").textContent = MESSAGES[drawFromBag("message", MESSAGES.length)];
     $("win-emoji").textContent = WIN_EMOJI[Math.floor(Math.random() * WIN_EMOJI.length)];
     save();
     setTimeout(() => { $("win").hidden = false; }, 600);
   }
-}
-
-// Поздравления идут «мешком»: все по разу в случайном порядке, потом новый круг.
-function nextMessage() {
-  let bag = (store.messageBag || []).filter((i) => i < MESSAGES.length);
-  if (!bag.length) {
-    bag = MESSAGES.map((_, i) => i);
-    for (let i = bag.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [bag[i], bag[j]] = [bag[j], bag[i]];
-    }
-    // Не повторяем последнее поздравление прошлого круга сразу же.
-    if (bag.length > 1 && bag[bag.length - 1] === store.lastMessage) [bag[0], bag[bag.length - 1]] = [bag[bag.length - 1], bag[0]];
-  }
-  const i = bag.pop();
-  store.messageBag = bag;
-  store.lastMessage = i;
-  return MESSAGES[i];
 }
 
 // ---------- Подсказка ----------
@@ -343,6 +355,7 @@ $("to-menu").onclick = goToMenu;
 // ---------- Запуск ----------
 
 history.replaceState({ screen: "menu" }, "");
+showPhoto();
 renderMenu();
 
 if ("serviceWorker" in navigator) {

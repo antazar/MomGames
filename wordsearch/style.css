@@ -36,7 +36,25 @@ button {
 
 [hidden] { display: none !important; }
 
+/* Фоновое фото на весь экран */
+.bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background: var(--bg) center / cover no-repeat;
+}
+
+/* Полупрозрачные «матовые» подложки для текста поверх фото */
+.menu-head, .label, .game-head .title {
+  background: rgba(251, 247, 240, 0.9);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  border-radius: 16px;
+}
+
 .screen {
+  position: relative;
+  z-index: 1;
   max-width: 640px;
   margin: 0 auto;
   padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
@@ -44,7 +62,9 @@ button {
 
 /* ---------- Меню ---------- */
 
-.menu-head { text-align: center; margin: 8px 0 16px; }
+.menu-head { text-align: center; margin: 8px 0 16px; padding: 14px 12px; }
+.label { display: inline-block; padding: 4px 14px; border-radius: 12px; color: var(--ink); }
+.solved:empty { display: none; }
 h1 { font-size: 34px; margin: 0; color: var(--accent); }
 h2 { font-size: 20px; margin: 22px 0 10px; color: var(--muted); font-weight: 600; }
 .solved { margin: 6px 0 0; color: var(--muted); font-size: 17px; }
@@ -114,7 +134,7 @@ h2 { font-size: 20px; margin: 22px 0 10px; color: var(--muted); font-weight: 600
   gap: 8px;
   margin-bottom: 10px;
 }
-.game-head .title { flex: 1; text-align: center; }
+.game-head .title { flex: 1; text-align: center; padding: 4px 8px; border-radius: 14px; }
 #theme-title { font-size: 22px; font-weight: 700; }
 .progress { font-size: 16px; color: var(--muted); margin-top: 2px; }
 .icon-btn {
@@ -195,6 +215,7 @@ h2 { font-size: 20px; margin: 22px 0 10px; color: var(--muted); font-weight: 600
 /* ---------- Победа ---------- */
 
 .overlay {
+  z-index: 2;
   position: fixed;
   inset: 0;
   background: rgba(30, 30, 30, 0.45);
