@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Гайки и болты</title>
+  <meta name="theme-color" content="#3d5a80">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="bg" class="bg"></div>
+
+  <!-- Значки на гайках -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="s0" viewBox="0 0 24 24"><path d="M12 21s-7-4.6-9.3-9.2C1 8.3 3.4 4.5 7 4.5c2 0 3.5 1.1 5 3 1.5-1.9 3-3 5-3 3.6 0 6 3.8 4.3 7.3C19 16.4 12 21 12 21z"/></symbol>
+      <symbol id="s1" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/></symbol>
+      <symbol id="s2" viewBox="0 0 24 24"><polygon points="12,1.5 15,8.7 22.6,9.4 16.9,14.5 18.6,22 12,18.1 5.4,22 7.1,14.5 1.4,9.4 9,8.7"/></symbol>
+      <symbol id="s3" viewBox="0 0 24 24"><polygon points="12,2.5 22.5,20.5 1.5,20.5"/></symbol>
+      <symbol id="s4" viewBox="0 0 24 24"><polygon points="12,1.5 21.5,12 12,22.5 2.5,12"/></symbol>
+      <symbol id="s5" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/></symbol>
+      <symbol id="s6" viewBox="0 0 24 24"><path d="M9 2.5h6v6.5h6.5v6H15v6.5H9V15H2.5V9H9z"/></symbol>
+      <symbol id="s7" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 1 1 0 17 8.5 8.5 0 0 1 0-17zm0 4.5a4 4 0 1 0 0 8 4 4 0 0 0 0-8z" fill-rule="evenodd"/></symbol>
+      <symbol id="s8" viewBox="0 0 24 24"><polygon points="12,2 20.7,7 20.7,17 12,22 3.3,17 3.3,7"/></symbol>
+    </defs>
+  </svg>
+
+  <!-- Меню -->
+  <section id="menu" class="screen">
+    <header class="panel menu-head">
+      <h1>Гайки и болты</h1>
+      <p class="sub" id="menu-stats"></p>
+    </header>
+
+    <button id="continue" class="big-btn primary" hidden>▶ Продолжить</button>
+
+    <h2><span class="label">Новая игра</span></h2>
+    <div class="levels" id="levels"></div>
+
+    <p class="rules panel">Соберите на каждом болту гайки одного цвета.
+      Нажмите на болт, потом на другой — верхние гайки переедут, если там пусто
+      или сверху такой же цвет.</p>
+  </section>
+
+  <!-- Игра -->
+  <section id="game" class="screen game" hidden>
+    <header class="game-head">
+      <button id="back" class="icon-btn" aria-label="Меню">←</button>
+      <div class="title panel">
+        <div id="level-title"></div>
+        <div id="moves" class="progress"></div>
+      </div>
+      <button id="hint" class="icon-btn" aria-label="Подсказка">💡</button>
+    </header>
+
+    <div id="feedback" class="feedback"></div>
+    <div id="board" class="board"></div>
+
+    <div class="tools">
+      <button id="undo" class="tool"><span>↶</span>Отменить</button>
+      <button id="restart" class="tool"><span>⟲</span>Заново</button>
+      <button id="extra" class="tool"><span>＋</span>Болт</button>
+    </div>
+  </section>
+
+  <!-- Победа -->
+  <div id="win" class="overlay" hidden>
+    <div class="win-card">
+      <div class="win-emoji" id="win-emoji">🎉</div>
+      <h2 id="win-message">Молодец!</h2>
+      <p id="win-sub">Всё разложено по местам</p>
+      <button id="next" class="big-btn primary">Следующий уровень</button>
+      <button id="to-menu" class="big-btn">В меню</button>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+  <script src="../shared/messages.js"></script>
+  <script src="../shared/photos.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
