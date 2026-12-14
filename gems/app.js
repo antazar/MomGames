@@ -157,9 +157,9 @@ async function openPicture(photo, size) {
   selected = saved && saved.selected < pic.palette.length && remaining[saved.selected] ? saved.selected : firstUnfinished(0);
   if (!store.done[key]) { store.current = key; save(); }
   $("loading").hidden = true;
+  renderPalette();          // сначала палитра: она занимает место внизу экрана
   resizeCanvas();
   fitView();
-  renderPalette();
   updateProgress();
   draw();
   // Палитра сразу показывает выбранный цвет (готовые цвета могут быть в начале списка).
@@ -332,6 +332,7 @@ function draw() {
 
 function paint() {
   if (!pic) return;
+  if (canvas.clientWidth !== cw || canvas.clientHeight !== ch) { onCanvasResize(); return; }
   const sp = makeSprites();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, cw, ch);
@@ -562,13 +563,20 @@ $("continue").onclick = () => {
 $("next").onclick = () => openPicture(nextPhoto(), sizeNo);
 $("look").onclick = () => { $("win").hidden = true; };
 $("to-menu").onclick = goToMenu;
-window.addEventListener("resize", () => {
+// Если поле для картины поменяло размер (палитра, поворот экрана, панель браузера),
+// пересчитываем размеры — иначе картина растянется, а пальцы будут попадать мимо.
+function onCanvasResize() {
   if ($("game").hidden || !pic) return;
+  if (canvas.clientWidth === cw && canvas.clientHeight === ch) return;
+  const wasFit = view.cs <= view.minCs + 0.01;
   resizeCanvas();
   view.minCs = Math.min(cw / pic.w, ch / pic.h);
-  clampView();
+  if (wasFit) fitView(); else clampView();
+  sprites = null;
   draw();
-});
+}
+if (window.ResizeObserver) new ResizeObserver(onCanvasResize).observe(canvas);
+window.addEventListener("resize", onCanvasResize);
 document.addEventListener("visibilitychange", () => { if (document.hidden) saveNow(); });
 
 // ---------- Запуск ----------
