@@ -176,15 +176,41 @@ h2 { font-size: 20px; margin: 22px 0 10px; font-weight: 600; }
 .rod-front svg { display: block; overflow: visible; }
 .rod-front.over { z-index: 101; }   /* над летящей гайкой (у неё z-index 100) */
 
-/* Выбор высоты болта: 3–9 гаек */
-.caps { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
-.cap {
-  padding: 12px 0;
-  border-radius: 12px;
-  background: var(--card);
-  border: 2px solid var(--line);
-  font-size: 22px;
-  font-weight: 700;
+/* Ползунки на главном экране: сложность и высота болта */
+.sliders { padding: 16px 16px 12px; margin-top: 18px; }
+.slider-row + .slider-row { margin-top: 22px; }
+.slider-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 19px; color: var(--muted); }
+.slider-head b { font-size: 22px; color: var(--accent); }
+.sliders input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 44px;              /* большая область для пальца */
+  margin: 6px 0 0;
+  background: transparent;
+  touch-action: pan-y;
 }
-.cap.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
-.cap:active { transform: scale(0.95); }
+.sliders input[type="range"]::-webkit-slider-runnable-track {
+  height: 10px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #cfe3d6, #f2d29b, #f0a58f, #c98a9a);
+}
+.sliders #cap-slider::-webkit-slider-runnable-track { background: #d6dde6; }
+.sliders input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 34px;
+  height: 34px;
+  margin-top: -12px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 4px solid #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+.sliders input[type="range"]::-moz-range-track { height: 10px; border-radius: 6px; background: #d6dde6; }
+.sliders input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; background: var(--accent); border: 4px solid #fff; }
+.ticks { position: relative; height: 34px; font-size: 14px; color: var(--muted); line-height: 1.15; }
+.ticks span { position: absolute; top: 0; white-space: nowrap; }
+.ticks.nums { height: 22px; font-size: 16px; font-weight: 600; }
+.ticks.nums span:first-child { left: 12px !important; }
+.ticks.nums span:last-child { right: 12px !important; }
+.choice { margin: 16px 0 0; text-align: center; font-size: 18px; font-weight: 600; color: var(--ink); }

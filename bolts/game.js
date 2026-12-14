@@ -15,6 +15,8 @@ const LEVELS = {
   easy:   { label: "Лёгкая",  empty: 2, colors: { 3: 4, 4: 4, 5: 4, 6: 3, 7: 3, 8: 3, 9: 3 } },
   medium: { label: "Средняя", empty: 2, colors: { 3: 6, 4: 6, 5: 5, 6: 5, 7: 4, 8: 4, 9: 4 } },
   hard:   { label: "Трудная", empty: 2, colors: { 3: 9, 4: 9, 5: 7, 6: 6, 7: 6, 8: 5, 9: 5 } },
+  // Те же цвета, что у «Трудной», но только один запасной болт — нужно больше думать наперёд.
+  veryhard: { label: "Очень трудная", empty: 1, colors: { 3: 9, 4: 9, 5: 7, 6: 6, 7: 6, 8: 5, 9: 5 } },
 };
 const MAX_EXTRA = 2; // сколько дополнительных болтов можно добавить в одном уровне
 
@@ -127,15 +129,18 @@ function generateLevel(levelKey, cap = CAP, rng = Math.random) {
   const { empty } = LEVELS[levelKey];
   const colors = LEVELS[levelKey].colors[cap];
   const longestRun = Math.max(3, cap - 1); // не даём слишком длинных одноцветных групп в начале
-  for (let attempt = 0; attempt < 200; attempt++) {
+  // С одним запасным болтом решается лишь около 1–3 % случайных раскладок, зато каждая
+  // проверяется примерно за миллисекунду — поэтому просто пробуем много раз.
+  const oneSpare = empty === 1;
+  for (let attempt = 0; attempt < (oneSpare ? 5000 : 200); attempt++) {
     const nuts = shuffle(Array.from({ length: colors * CAP }, (_, i) => i % colors), rng);
     const bolts = [];
     for (let c = 0; c < colors; c++) bolts.push(nuts.slice(c * CAP, c * CAP + CAP));
     for (let e = 0; e < empty; e++) bolts.push([]);
     // Не даём готовых болтов и слишком длинных одноцветных групп в начале.
-    if (bolts.some((b) => b.some((_, k) => runFrom(b, k) >= longestRun))) continue;
+    if (!oneSpare && bolts.some((b) => b.some((_, k) => runFrom(b, k) >= longestRun))) continue;
     if (bolts.some((b) => b.length === CAP && b.every((x) => x === b[0]))) continue;
-    const res = solve(bolts);
+    const res = solve(bolts, oneSpare ? 30000 : 200000);
     if (res.path) return bolts;
   }
   throw new Error("could not generate a level");

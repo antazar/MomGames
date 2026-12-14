@@ -50,11 +50,21 @@
 
     <button id="continue" class="big-btn primary" hidden>▶ Продолжить</button>
 
-    <h2><span class="label">Гаек на болту</span></h2>
-    <div class="caps" id="caps"></div>
+    <div class="panel sliders">
+      <div class="slider-row">
+        <div class="slider-head"><span>Сложность</span><b id="level-name"></b></div>
+        <input type="range" id="level-slider" min="0" max="3" step="1" aria-label="Сложность">
+        <div class="ticks"><span style="left:0;text-align:left">Лёгкая</span><span style="left:calc(17px + (100% - 34px) * 1/3);transform:translateX(-50%)">Средняя</span><span style="left:calc(17px + (100% - 34px) * 2/3);transform:translateX(-50%)">Трудная</span><span style="right:0;text-align:right">Очень<br>трудная</span></div>
+      </div>
+      <div class="slider-row">
+        <div class="slider-head"><span>Гаек на болту</span><b id="cap-name"></b></div>
+        <input type="range" id="cap-slider" min="3" max="9" step="1" aria-label="Гаек на болту">
+        <div class="ticks nums"><span style="left:0;text-align:left">3</span><span style="left:calc(17px + (100% - 34px) * 1/6);transform:translateX(-50%)">4</span><span style="left:calc(17px + (100% - 34px) * 2/6);transform:translateX(-50%)">5</span><span style="left:calc(17px + (100% - 34px) * 3/6);transform:translateX(-50%)">6</span><span style="left:calc(17px + (100% - 34px) * 4/6);transform:translateX(-50%)">7</span><span style="left:calc(17px + (100% - 34px) * 5/6);transform:translateX(-50%)">8</span><span style="right:0;text-align:right">9</span></div>
+      </div>
+      <p class="choice" id="choice"></p>
+    </div>
 
-    <h2><span class="label">Новая игра</span></h2>
-    <div class="levels" id="levels"></div>
+    <button id="new-game" class="big-btn primary">▶ Новая игра</button>
 
     <p class="rules panel">Соберите на каждом болту гайки одного цвета.
       Нажмите на болт, потом на другой — верхние гайки переедут, если там пусто

@@ -5,9 +5,10 @@ const $ = (id) => document.getElementById(id);
 const store = load();
 
 function load() {
-  const empty = { solved: { easy: 0, medium: 0, hard: 0 }, current: null, cap: 4 };
+  const empty = { solved: { easy: 0, medium: 0, hard: 0, veryhard: 0 }, current: null, cap: 4, level: "medium" };
   try {
-    return { ...empty, ...JSON.parse(localStorage.getItem(STORAGE_KEY)) };
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+    return { ...empty, ...saved, solved: { ...empty.solved, ...saved.solved } };
   } catch {
     return empty;
   }
@@ -45,36 +46,35 @@ const nutsWord = (n) => (n >= 5 ? "гаек" : "гайки");
 
 // ---------- Меню ----------
 
+const LEVEL_KEYS = ["easy", "medium", "hard", "veryhard"];
+
 function renderMenu() {
-  const total = store.solved.easy + store.solved.medium + store.solved.hard;
+  const total = Object.values(store.solved).reduce((x, y) => x + y, 0);
   $("menu-stats").textContent = total ? `Собрано головоломок: ${total}` : "";
   const g = store.current;
-  $("continue").hidden = !(g && !isSolved(g.bolts));
+  const canContinue = !!(g && !isSolved(g.bolts));
+  $("continue").hidden = !canContinue;
   if (g) $("continue").textContent = `▶ Продолжить — ${LEVELS[g.level].label.toLowerCase()}, ${g.cap || 4} ${nutsWord(g.cap || 4)}`;
+  // Если есть начатая игра, главная кнопка — «Продолжить», а «Новая игра» — обычная.
+  $("new-game").classList.toggle("primary", !canContinue);
 
-  // Высота болта: сколько гаек на него помещается.
-  const caps = $("caps");
-  caps.innerHTML = "";
-  for (const c of CAPS) {
-    const b = document.createElement("button");
-    b.className = "cap" + (store.cap === c ? " active" : "");
-    b.textContent = c;
-    b.setAttribute("aria-label", `${c} ${nutsWord(c)} на болту`);
-    b.onclick = () => { store.cap = c; save(); renderMenu(); };
-    caps.append(b);
-  }
-
-  const box = $("levels");
-  box.innerHTML = "";
-  for (const [key, lvl] of Object.entries(LEVELS)) {
-    const b = document.createElement("button");
-    b.className = "level";
-    const n = lvl.colors[store.cap];
-    b.innerHTML = `${lvl.label}<small>${n} ${colorsWord(n)}</small>`;
-    b.onclick = () => newGame(key);
-    box.append(b);
-  }
+  $("level-slider").value = LEVEL_KEYS.indexOf(store.level);
+  $("cap-slider").value = store.cap;
+  describeChoice();
 }
+
+// Подписи над ползунками и что получится: сколько цветов и запасных болтов.
+function describeChoice() {
+  const lvl = LEVELS[store.level];
+  const colors = lvl.colors[store.cap];
+  $("level-name").textContent = lvl.label;
+  $("cap-name").textContent = store.cap;
+  $("choice").textContent = `${colors} ${colorsWord(colors)} · ${lvl.empty === 1 ? "1 запасной болт" : `${lvl.empty} запасных болта`}`;
+}
+
+$("level-slider").addEventListener("input", (e) => { store.level = LEVEL_KEYS[+e.target.value]; describeChoice(); save(); });
+$("cap-slider").addEventListener("input", (e) => { store.cap = +e.target.value; describeChoice(); save(); });
+$("new-game").onclick = () => newGame(store.level);
 
 function showMenu() {
   $("game").hidden = true;
