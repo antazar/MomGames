@@ -69,14 +69,16 @@ function target(i) {
   return Math.max(10, Math.min(20, Math.round(answers(i).length / 3)));
 }
 
+// Прогресс хранится по самому слову, а не по номеру: порядок слов может меняться.
 function levelState(i) {
-  if (!store.levels[i]) store.levels[i] = { found: [], bonus: [], passed: false, hint: null, photo: null };
-  return store.levels[i];
+  const key = PUZZLES[i];
+  if (!store.levels[key]) store.levels[key] = { found: [], bonus: [], passed: false, hint: null, photo: null };
+  return store.levels[key];
 }
 
 // Первое ещё не пройденное слово.
 function frontier() {
-  for (let i = 0; i < PUZZLES.length; i++) if (!store.levels[i]?.passed) return i;
+  for (let i = 0; i < PUZZLES.length; i++) if (!store.levels[PUZZLES[i]]?.passed) return i;
   return -1;
 }
 
@@ -114,7 +116,7 @@ function renderMenu() {
   list.innerHTML = "";
   let any = false;
   for (let i = PUZZLES.length - 1; i >= 0; i--) {
-    const st = store.levels[i];
+    const st = store.levels[PUZZLES[i]];
     if (!st?.passed) continue;
     any = true;
     const b = document.createElement("button");
@@ -196,7 +198,7 @@ function renderGame(newWord) {
   const box = $("found");
   box.innerHTML = "";
   if (!st.found.length && !st.bonus.length) {
-    box.innerHTML = `<div class="empty">Составляйте слова из букв этого слова: нажимайте на буквы внизу, потом «Проверить». Подходят существительные от 3 букв.</div>`;
+    box.innerHTML = `<div class="empty">Составляйте слова из букв этого слова: нажимайте на буквы внизу, потом «Проверить». Подходят любые слова от 3 букв: существительные, глаголы, наречия — и в любой форме.</div>`;
   }
   const byLength = (a, b) => a.length - b.length || a.localeCompare(b, "ru");
   const addChips = (words, cls) => {
@@ -211,7 +213,7 @@ function renderGame(newWord) {
   if (st.bonus.length) {
     const g = document.createElement("div");
     g.className = "group";
-    g.textContent = "Бонусные слова — редкие, но настоящие:";
+    g.textContent = `Бонусные слова (${st.bonus.length}) — другие формы и редкие слова:`;
     box.append(g);
     addChips(st.bonus, "bonus");
   }
