@@ -257,9 +257,11 @@ function check() {
     st.found.push(w);
     if (st.hint?.word === w) st.hint = null;
     say(`+1 ✓  ${up(w)}`);
+    Sound.play("slovoFound");
   } else if (RARE.has(w)) {
     st.bonus.push(w);
     say(`Бонусное слово! ⭐ ${up(w)}`);
+    Sound.play("slovoBonus");
   } else {
     say("Такого слова нет в словаре");
     renderTyped("bad");
@@ -291,7 +293,7 @@ function showWin(sub) {
   save();
   const next = level + 1 < PUZZLES.length;
   $("next").hidden = !next;
-  setTimeout(() => { $("win").hidden = false; }, 500);
+  setTimeout(() => { $("win").hidden = false; Sound.win(); }, 500);
 }
 
 // ---------- Подсказка ----------
@@ -345,6 +347,8 @@ document.addEventListener("keydown", (e) => {
 });
 
 // ---------- Запуск ----------
+
+Sound.init("slova");
 
 history.replaceState({ screen: "menu" }, "");
 const f0 = frontier();

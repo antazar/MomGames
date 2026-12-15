@@ -176,7 +176,7 @@ function firstUnfinished(from) {
 
 function updateProgress() {
   const total = pic.w * pic.h;
-  $("progress").textContent = `Выложено ${Math.floor((filledCount / total) * 100)}% · осталось ${total - filledCount}`;
+  $("progress").textContent = `${Math.floor((filledCount / total) * 100)}% · осталось ${total - filledCount}`;
 }
 
 let saveTimer = null;
@@ -420,6 +420,7 @@ function strokeTo(p) {
 
 function afterPlace() {
   stroke && (stroke.filledAny = true);
+  Sound.play("gem");
   updateChips();
   updateProgress();
   saveSoon();
@@ -431,6 +432,7 @@ function colorDone() {
   const done = selected;
   if (navigator.vibrate) navigator.vibrate(40);
   if (filledCount === pic.w * pic.h) { finishPicture(); return; }
+  Sound.play("colorDone");
   say(`Цвет ${done + 1} готов! ✓`);
   selectColor(firstUnfinished(done + 1));
 }
@@ -541,7 +543,7 @@ function finishPicture() {
   draw();
   $("win-message").textContent = MESSAGES[drawFromBag("message", MESSAGES.length)];
   $("win-emoji").textContent = WIN_EMOJI[Math.floor(Math.random() * WIN_EMOJI.length)];
-  setTimeout(() => { $("win").hidden = false; }, 1200);
+  setTimeout(() => { $("win").hidden = false; Sound.win(); }, 1200);
 }
 
 // Следующая ещё не собранная картина того же размера.
@@ -580,6 +582,8 @@ window.addEventListener("resize", onCanvasResize);
 document.addEventListener("visibilitychange", () => { if (document.hidden) saveNow(); });
 
 // ---------- Запуск ----------
+
+Sound.init("gems");
 
 history.replaceState({ screen: "menu" }, "");
 $("bg").style.backgroundImage = `url("${PHOTOS[Math.floor(Math.random() * PHOTOS.length)]}")`;

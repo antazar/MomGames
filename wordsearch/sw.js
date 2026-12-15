@@ -1,6 +1,6 @@
 // Хранит игру на телефоне, чтобы она работала без интернета.
 // После любых изменений в файлах увеличьте номер версии — тогда телефон скачает обновление.
-const VERSION = "wordsearch-6";
+const VERSION = "wordsearch-7";
 const FILES = [
   "./",
   "index.html",
@@ -8,6 +8,7 @@ const FILES = [
   "words.js",
   "../shared/messages.js",
   "../shared/photos.js",
+  "../shared/sound.js",
   "game.js",
   "app.js",
   "manifest.webmanifest",

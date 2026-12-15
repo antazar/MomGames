@@ -323,6 +323,7 @@ function tryWord(a, b) {
   word.color = COLORS[used % COLORS.length];
   g.marks.push({ r1: a.r, c1: a.c, r2: b.r, c2: b.c, color: word.color });
   if (navigator.vibrate) navigator.vibrate(30);
+  Sound.play("wordFound", { n: used });
   save();
   renderWords();
   drawMarks();
@@ -331,7 +332,7 @@ function tryWord(a, b) {
     $("win-message").textContent = MESSAGES[drawFromBag("message", MESSAGES.length)];
     $("win-emoji").textContent = WIN_EMOJI[Math.floor(Math.random() * WIN_EMOJI.length)];
     save();
-    setTimeout(() => { $("win").hidden = false; }, 600);
+    setTimeout(() => { $("win").hidden = false; Sound.win(); }, 600);
   }
 }
 
@@ -360,6 +361,8 @@ $("next").onclick = () => startGame(store.current.themeIndex);
 $("to-menu").onclick = goToMenu;
 
 // ---------- Запуск ----------
+
+Sound.init("wordsearch");
 
 history.replaceState({ screen: "menu" }, "");
 showPhoto();

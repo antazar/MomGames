@@ -271,7 +271,9 @@ function updateHeader() {
 function render() {
   const g = store.current;
   const board = $("board");
+  updateHeader(); // сначала заголовок: от его высоты зависит, сколько места остаётся болтам
   geo = computeGeo(g.bolts.length);
+  nutEls.forEach(stopFlight); // заодно отменяет звуки гаек, которые были в воздухе
   board.innerHTML = "";
   nutEls.clear();
   slotEls = [];
@@ -346,7 +348,7 @@ const FLIGHT_MS = 600, STAGGER_MS = 90;
 
 function stopFlight(el) {
   el.getAnimations().forEach((a) => a.cancel());
-  if (el.flight) { clearTimeout(el.flight.timer); el.flight.overlays.forEach((o) => o.remove()); }
+  if (el.flight) { clearTimeout(el.flight.timer); el.flight.sounds.forEach(clearTimeout); el.flight.overlays.forEach((o) => o.remove()); }
   el.flight = null;
   el.classList.remove("flying");
 }
@@ -411,12 +413,28 @@ function fly(el, dx, dy, { from, to, delay, midAir, duration }) {
     el.classList.remove("flying");
     el.style.zIndex = 10 + 2 * +el.dataset.slot;
     updateRods();
+    if (isMove) boltDoneSound(to);
   };
   // Запасной таймер: если сигнал об окончании не пришёл (например, экран погас во время
   // полёта), гайка всё равно садится на место.
   const timer = setTimeout(() => { if (el.flight?.anim === anim) { anim.finish(); land(); } }, delay + duration + 120);
-  el.flight = { anim, timer, end: performance.now() + delay + duration, overlays: overlays.filter(Boolean) };
+  // Звуки хода: «вжух» при взлёте и звон, когда гайка касается места (чуть раньше конца
+  // анимации — телефон выдаёт звук с небольшой задержкой).
+  // from === null: гайка уже летела, а её болт тем временем выбрали или отпустили.
+  const isMove = from !== to;
+  const sounds = [];
+  if (isMove && from !== null) sounds.push(setTimeout(() => Sound.play("nutFly"), delay));
+  if (isMove) sounds.push(setTimeout(() => Sound.play("nutLand", { slot: +el.dataset.slot }), delay + duration * 0.9));
+  el.flight = { anim, timer, sounds, end: performance.now() + delay + duration, overlays: overlays.filter(Boolean) };
   anim.onfinish = land;
+}
+
+// Болт собран целиком и все его гайки сели — праздничный звук.
+function boltDoneSound(i) {
+  const b = store.current.bolts[i];
+  if (!b || b.length !== CAP || topRun(b) !== CAP) return;
+  if (ids[i].some((id) => nutEls.get(id).flight)) return;
+  Sound.play("boltDone");
 }
 
 // Куски стержня над открытыми верхними гранями севших гаек (летящие не считаются).
@@ -461,8 +479,10 @@ function tapBolt(i) {
   if (selected === null) {
     if (!bolts[i].length || (bolts[i].length === CAP && topRun(bolts[i]) === CAP)) { shakeBolt(i); return; }
     selected = i;
+    Sound.play("nutLift");
   } else if (selected === i) {
     selected = null;
+    Sound.play("nutLower");
   } else {
     const n = movable(bolts, selected, i);
     if (n) {
@@ -480,7 +500,7 @@ function tapBolt(i) {
       afterMove();
       return;
     }
-    if (bolts[i].length) selected = i;   // выбрали другой болт
+    if (bolts[i].length) { selected = i; Sound.play("nutLift"); } // выбрали другой болт
     else shakeBolt(i);
   }
   sync();
@@ -506,6 +526,7 @@ function afterMove() {
       $("win-sub").textContent = `Всё разложено по местам за ${g.moves} ${movesWord(g.moves)}`;
       save();
       $("win").hidden = false;
+      Sound.win();
     }, 250));
   } else if (!hasAnyMove(g.bolts)) {
     say("Ходов больше нет — нажмите 💡, и игра вернётся туда, где можно выиграть", 6000);
@@ -528,6 +549,7 @@ $("undo").onclick = () => {
   selected = null;
   save();
   render();
+  Sound.play("nutLower");
 };
 
 // «Заново» тоже можно отменить: прежняя позиция остаётся в истории.
@@ -586,6 +608,7 @@ $("hint").onclick = async () => {
     while (g.history.length > k) {
       restore(g, g.history.pop());
       render();
+      Sound.play("nutLower");
       await sleep(back > 8 ? 140 : 300);
     }
     busy = false;
@@ -616,6 +639,8 @@ $("to-menu").onclick = goToMenu;
 window.addEventListener("resize", () => { if (!$("game").hidden) render(); });
 
 // ---------- Запуск ----------
+
+Sound.init("bolts");
 
 history.replaceState({ screen: "menu" }, "");
 showPhoto();

@@ -238,3 +238,7 @@ h2 { font-size: 20px; margin: 22px 0 10px; color: var(--muted); font-weight: 600
 @keyframes pop {
   from { transform: scale(0.8); opacity: 0; }
 }
+
+/* Узкий экран: плитки тем не выходят за край */
+.themes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 400px) { .theme { padding-left: 10px; padding-right: 6px; gap: 8px; font-size: 16px; } }

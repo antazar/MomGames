@@ -1,6 +1,6 @@
 // Хранит игру на телефоне, чтобы она работала без интернета.
 // После любых изменений в файлах увеличьте номер версии — тогда телефон скачает обновление.
-const VERSION = "gems-2";
+const VERSION = "gems-3";
 const FILES = [
   "./",
   "index.html",
@@ -8,6 +8,7 @@ const FILES = [
   "picture.js",
   "../shared/messages.js",
   "../shared/photos.js",
+  "../shared/sound.js",
   "app.js",
   "manifest.webmanifest",
   "icons/icon-192.png",

@@ -243,3 +243,6 @@ h2 { font-size: 20px; margin: 22px 0 10px; font-weight: 600; }
 .win-emoji { font-size: 64px; }
 .win-card h2 { color: var(--accent); font-size: 28px; line-height: 1.25; margin: 6px 0 8px; text-wrap: balance; }
 .win-card p { font-size: 20px; margin: 0 0 14px; }
+
+/* Узкий экран: длинное слово в заголовке помещается целиком */
+@media (max-width: 400px) { #level-title { font-size: 17px; letter-spacing: 0; } }
