@@ -129,6 +129,33 @@ const Sound = (() => {
         j: { chords: ["F#3 C#4 A4 C#5 E5", "D4 F#4 A4 C#5 E5", "F#3 C#4 A4 C#5 E5", "E3 B3 G#4 B4 E5"], melody: "-:4 | -:2 C#6:2 | -:4 | -:2 B5:2" },
       },
     },
+
+    // «Словокруг»: калимба, до мажор.
+    krug: {
+      bpm: 78, beats: 4, lead: "kalimba", leadVol: 0.46, comp: "kalimba", compVol: 0.19, pad: 0.04,
+      pattern: [[0, null, 1, 2, null, 3, 2, null], [0, 2, null, 1, 3, null, 2, 1]],
+      form: "i A B A2 j B2 A2",
+      sections: {
+        i: { chords: ["C4 E4 G4 C5", "F3 C4 F4 A4", "C4 E4 G4 C5", "G3 B3 D4 G4"], melody: "" },
+        A: {
+          chords: ["C4 E4 G4 C5", "A3 C4 E4 A4", "F3 C4 F4 A4", "G3 B3 D4 G4", "C4 E4 G4 C5", "E3 B3 E4 G4", "F3 C4 F4 A4/G3 B3 D4 G4", "C4 E4 G4 C5"],
+          melody: "E5:1 G5:1 C6:2 | B5:1 A5:1 E5:2 | F5:1 A5:1 G5:1 F5:1 | D5:3 -:1 | E5:1 G5:1 C6:1 D6:1 | B5:2 G5:2 | A5:1 F5:1 D5:1 G5:1 | C5:3 -:1",
+        },
+        A2: {
+          chords: ["C4 E4 G4 C5", "A3 C4 E4 A4", "F3 C4 F4 A4", "G3 B3 D4 G4", "C4 E4 G4 C5", "E3 B3 E4 G4", "F3 C4 F4 A4/G3 B3 D4 G4", "C4 E4 G4 C5"],
+          melody: "G5:1.5 E5:.5 C5:2 | E5:1.5 A5:.5 C6:2 | A5:1 G5:1 F5:1 A5:1 | G5:2 D5:1 -:1 | C6:1.5 G5:.5 E5:2 | G5:1 E5:1 B4:2 | A4:1 C5:1 F5:1 D5:1 | E5:1 C5:2 -:1",
+        },
+        B: {
+          chords: ["A3 C4 E4 A4", "F3 C4 F4 A4", "C4 E4 G4 C5", "G3 B3 D4 G4", "A3 C4 E4 A4", "F3 C4 F4 A4", "D4 F4 A4 D5", "G3 B3 D4 G4"],
+          melody: "A5:1.5 B5:.5 C6:2 | A5:2 F5:2 | G5:1 E5:1 C5:1 E5:1 | D5:3 -:1 | C6:1 B5:1 A5:2 | F5:1 A5:1 C6:2 | D6:1 C6:1 A5:1 F5:1 | G5:3 -:1",
+        },
+        B2: {
+          chords: ["A3 C4 E4 A4", "F3 C4 F4 A4", "C4 E4 G4 C5", "G3 B3 D4 G4", "A3 C4 E4 A4", "F3 C4 F4 A4", "D4 F4 A4 D5", "G3 B3 D4 G4"],
+          melody: "E5:1 A5:1 C6:2 | C6:1 A5:1 F5:2 | E5:1.5 G5:.5 C6:2 | B5:2 G5:2 | A5:1 E5:1 C5:2 | A4:1 C5:1 F5:2 | F5:1 E5:1 D5:1 A5:1 | G5:2 D5:1 -:1",
+        },
+        j: { chords: ["F3 C4 F4 A4", "G3 B3 D4 G4", "F3 C4 F4 A4", "G3 B3 D4 G4"], melody: "-:4 | -:2 G5:1 B5:1 | -:4 | -:2 B5:1 D6:1" },
+      },
+    },
   };
 
   // Короткие мелодии победы: [нота, начало в секундах, длительность].
@@ -136,6 +163,7 @@ const Sound = (() => {
     wordsearch: { voice: "musicBox", vol: 0.38, notes: "G4 0, D5 .16, G5 .32, B5 .48, A5 .72, B5 .88, D6 1.12", chord: "G4 B4 D5 G5", at: 1.5 },
     slova: { voice: "piano", vol: 0.38, notes: "F4 0, A4 .17, C5 .34, F5 .51, G5 .8, A5 .97, C6 1.2", chord: "F4 A4 C5 F5", at: 1.6 },
     bolts: { voice: "marimba", vol: 0.52, notes: "D5 0, F#5 .13, A5 .26, D6 .39, B5 .65, A5 .78, D6 1.04", chord: "D4 A4 D5 F#5", at: 1.04 },
+    krug: { voice: "kalimba", vol: 0.42, notes: "C5 0, E5 .14, G5 .28, C6 .42, A5 .7, B5 .84, C6 1.1", chord: "C4 G4 C5 E5", at: 1.1 },
     gems: { voice: "bell", vol: 0.28, notes: "A4 0, C#5 .18, E5 .36, A5 .54, B5 .84, C#6 1.02, E6 1.3", chord: "A4 C#5 E5 A5", at: 1.7 },
   };
 
@@ -281,6 +309,7 @@ const Sound = (() => {
         const d = Math.max(0.35, Math.min(1.1, 340 / f));
         strike(out, t, f, vel, [[1, 0.95, d], [3.98, 0.2, d * 0.3], [9.6, 0.04, 0.05]], 0.003);
       },
+      kalimba: (out, t, f, vel) => strike(out, t, f, vel, [[1, 0.9, Math.max(0.7, Math.min(1.6, 700 / f))], [2, 0.1, 0.5], [5.4, 0.07, 0.09]], 0.003),
       harp: (out, t, f, vel) => string(out, t, f, vel * 0.85, harpWave, Math.max(1, Math.min(2.4, 600 / f)), 6, 0.004),
       bell: (out, t, f, vel) => strike(out, t, f, vel, [[1, 0.75, 2.6], [2, 0.25, 1.7], [3.01, 0.1, 0.9], [4.2, 0.05, 0.4]], 0.004),
     };
@@ -346,6 +375,15 @@ const Sound = (() => {
         ["F5", "A5", "C6"].forEach((x, k) => voices.piano(sfx, t + k * 0.09, hz(midi(x)), 0.28, 0.5));
         ["F6", "A6"].forEach((x, k) => voices.bell(sfx, t + 0.28 + k * 0.1, hz(midi(x)), 0.12));
       },
+      // «Словокруг»: каждая следующая буква — нота повыше; слово, бонус, открытая буква.
+      krugPick: (t, { n = 0 } = {}) =>
+        voices.kalimba(sfx, t, hz(midi(["C5", "D5", "E5", "G5", "A5", "C6", "D6", "E6"][Math.min(n, 7)])), 0.17),
+      krugWord: (t) => ["E5", "G5", "C6"].forEach((x, k) => voices.kalimba(sfx, t + k * 0.1, hz(midi(x)), 0.36)),
+      krugBonus: (t) => {
+        ["G5", "C6"].forEach((x, k) => voices.kalimba(sfx, t + k * 0.1, hz(midi(x)), 0.32));
+        ["E6", "G6"].forEach((x, k) => voices.bell(sfx, t + 0.24 + k * 0.1, hz(midi(x)), 0.12));
+      },
+      krugOpen: (t) => ["A5", "G5"].forEach((x, k) => voices.bell(sfx, t + k * 0.11, hz(midi(x)), 0.13)),
       // Камешек встал на место: крошечный стеклянный «тик».
       gem: (t) => {
         gemStep = Math.max(0, Math.min(A_PENTA.length - 1, gemStep + (Math.random() < 0.5 ? -1 : 1)));
