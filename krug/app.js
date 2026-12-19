@@ -482,7 +482,3 @@ Sound.init("krug");
 history.replaceState({ screen: "menu" }, "");
 $("bg").style.backgroundImage = `url("${PHOTOS[road().state.photo % PHOTOS.length]}")`;
 renderMenu();
-
-if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("sw.js");
-}

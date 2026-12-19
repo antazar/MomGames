@@ -1,6 +1,6 @@
 // Хранит игру на телефоне, чтобы она работала без интернета.
 // После любых изменений в файлах увеличьте номер версии — тогда телефон скачает обновление.
-const VERSION = "slova-3";
+const VERSION = "slova-4";
 const FILES = [
   "./",
   "index.html",
@@ -10,6 +10,7 @@ const FILES = [
   "../shared/messages.js",
   "../shared/photos.js",
   "../shared/sound.js",
+  "../shared/home-button.js",
   "app.js",
   "manifest.webmanifest",
   "icons/icon-192.png",
@@ -49,7 +50,10 @@ self.addEventListener("activate", (e) => {
 // без сети или при слабом сигнале — из памяти телефона.
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
-  const fromCache = () => caches.match(e.request, { ignoreSearch: true });
+  const opts = { ignoreSearch: true };
+  // Сначала своя копия: у других игр и общего приложения может лежать файл другой версии.
+  const fromCache = () => caches.open(VERSION).then((c) => c.match(e.request, opts))
+    .then((res) => res || caches.match(e.request, opts));
   // Фотографии не меняются: берём их из памяти телефона, чтобы не тратить интернет.
   if (new URL(e.request.url).pathname.includes("/bg/")) {
     e.respondWith(fromCache().then((res) => res || fetch(e.request)));

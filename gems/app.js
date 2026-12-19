@@ -588,7 +588,3 @@ Sound.init("gems");
 history.replaceState({ screen: "menu" }, "");
 $("bg").style.backgroundImage = `url("${PHOTOS[Math.floor(Math.random() * PHOTOS.length)]}")`;
 renderMenu();
-
-if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("sw.js");
-}

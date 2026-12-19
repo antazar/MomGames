@@ -354,7 +354,3 @@ history.replaceState({ screen: "menu" }, "");
 const f0 = frontier();
 showPhoto(f0 === -1 ? null : f0);
 renderMenu();
-
-if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("sw.js");
-}

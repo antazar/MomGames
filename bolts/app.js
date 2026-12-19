@@ -645,7 +645,3 @@ Sound.init("bolts");
 history.replaceState({ screen: "menu" }, "");
 showPhoto();
 renderMenu();
-
-if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("sw.js");
-}
